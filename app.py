@@ -87,6 +87,51 @@ def create_recipe():
     return jsonify(recipe_to_dict(row)), 201
 
 
+@app.post("/register")
+def register():
+    data = request.get_json(silent=True)
+    if (
+        not data
+        or not data.get("username")
+        or not data.get("email")
+        or not data.get("password")
+    ):
+        return jsonify({"error": "username, email, and password are required"}), 400
+
+    db = get_db()
+    try:
+        cur = db.execute(
+            "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)",
+            (
+                data["username"],
+                data["email"],
+                hash_password(data["password"])
+            ),
+        )
+
+        db.commit()
+    except sqlite3.IntegrityError:
+        #username or email already exists
+        return jsonify({"error": "username or email already in user"}), 409
+
+    row = db.execute(
+        "SELECT id, username, email FROM users WHERE id = ?",
+        (cur.lastrowid,)
+    ).fetchone()
+
+    return(
+        jsonify(
+            {
+                "id": row["id"],
+                "username": row["username"],
+                "email": row["email"],
+
+            }
+        ),
+        201,
+    )
+
+
 @app.patch("/recipes/<int:recipe_id>")
 def update_recipe(recipe_id):
     data = request.get_json(silent=True)
