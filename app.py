@@ -8,6 +8,7 @@ That is the point: you will add both, lesson by lesson, in Units 2 and 3.
 import sqlite3
 
 from flask import Flask, g, jsonify, request
+from werkzeug.security import generate_password_hash, check_password_hash
 
 DATABASE = "recipes.db"
 
@@ -127,6 +128,18 @@ def delete_recipe(recipe_id):
         return jsonify({"error": "recipe not found"}), 404
     return "", 204
 
+def hash_password(plain_password: str) -> str:
+    return generate_password_hash(plain_password, method="pbkdf2:sha256")
+
+def verify_password(stored_hash: str, candidate_password: str) -> bool:
+    return check_password_hash(stored_hash, candidate_password)
+
+if __name__ == "__main__":
+    demo_password = "Secret123!"
+    stored = hash_password(demo_password)
+    print("Stored hash in app.py", stored)
+    print("Correct matches?", verify_password(stored, "Secret123!"))
+    print("Wrong matches?", verify_password(stored, "WrongPassword"))
 
 if __name__ == "__main__":
     app.run(debug=True)
