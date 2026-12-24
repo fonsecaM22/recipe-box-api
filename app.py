@@ -131,6 +131,38 @@ def register():
         201,
     )
 
+@app.post("/login")
+def login():
+
+    data = request.get_json(silent=True)
+    
+    # 1. Basic validation: must have username and password
+    if not data or not data.get("username") or not data.get("password"):
+        return jsonify({"error": "invalid username or password"}), 401
+
+    db = get_db()
+
+    #2. Look up the user by username
+    row = db.execute(
+        "SELECT id, username, email, password_hash FROM users WHERE username = ?",
+        (data["username"],)
+    ).fetchone()
+
+    #If no such user, fail generically
+    if row is None:
+        return jsonify({"error": "invalid username or password"}), 401
+
+    # 3. Check password against stored hash
+    if not check_password_hash(row["password_hash"],data["password"]):
+        return jsonify({"error": "invalid username or password"}), 401
+
+    # 4. Success: return safe identity only 
+    return jsonify({
+        "id": row["id"],
+        "username": row["username"],
+        "email": row["email"]
+    }), 200
+
 
 @app.patch("/recipes/<int:recipe_id>")
 def update_recipe(recipe_id):
